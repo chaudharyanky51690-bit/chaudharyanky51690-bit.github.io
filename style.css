@@ -140,3 +140,5 @@ img { max-width: 100%; display: block; }
   .strands path { animation: none; stroke-dashoffset: 0; }
   html { scroll-behavior: auto; }
 }
+.logo { font-family: var(--display); font-style: normal; font-weight: 500; font-size: 22px; letter-spacing: .02em; }
+.tag { font-family: var(--body); font-weight: 500; font-size: 17px; letter-spacing: .18em; text-transform: uppercase; }
