@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Services & Price List | Riya Hair Studio</title><meta name="description" content="Hair styling services and price list at Riya Hair Studio.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,wght@0,500;1,500&family=Outfit:wght@400;500;600&family=Pinyon+Script&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"></head><body>
+<header class="nav">
+  <a href="index.html" class="logo">Riya <span>Hair Studio</span></a>
+  <nav class="nav-links" id="navLinks"><a href="index.html">Home</a><a href="services.html" class="active">Services</a><a href="about.html">About</a><a href="book.html">Book Now</a></nav>
+  <div class="nav-right"><button id="authBtn" class="btn btn-small">Login</button>
+  <button class="menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false">Menu</button></div>
+</header>
+<div class="page-head"><h1>Services &amp; Prices</h1><p>Clear rates for every hairstyle we offer.</p></div>
+<section class="section alt"><h2>Price List</h2><p class="section-sub">All prices are in Indian rupees</p><div id="priceList" class="price-list"></div>
+<p style="text-align:center;margin-top:24px"><a href="book.html" class="btn">Book a service</a></p></section>
+<section class="section"><h2>Styles We Create</h2><p class="section-sub">Browse our recent work</p><div id="galleryGrid" class="grid"></div></section>
+<footer class="footer"><a href="index.html" class="logo">Riya <span>Hair Studio</span></a>
+<p>&copy; <span id="year"></span> Riya Hair Studio. All rights reserved.</p></footer>
+<a id="waFloat" href="#" target="_blank" rel="noopener" class="wa-float" aria-label="WhatsApp">WhatsApp</a>
+<div id="authModal" class="modal"><div class="modal-box">
+<button class="modal-close" id="authClose" aria-label="Close">&times;</button>
+<h3 id="authTitle">Login</h3>
+<input type="email" id="authEmail" placeholder="Email">
+<input type="password" id="authPass" placeholder="Password (at least 6 characters)">
+<button class="btn btn-full" id="authSubmit">Login</button>
+<p class="switch-text"><span id="authSwitchText">New here?</span> <a href="#" id="authSwitch">Sign Up</a></p>
+<p id="authMsg" class="form-msg"></p></div></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script src="script.js"></script>
+</body></html>
