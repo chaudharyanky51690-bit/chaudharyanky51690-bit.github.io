@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Admin | Riya Hair Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&family=Pinyon+Script&display=swap" rel="stylesheet">
+<style>
+:root{--plum:#2a1230;--plum2:#43204a;--orchid:#f6edf4;--gold:#c8a15a;--rose:#b3265f;--rose-d:#8a1b47;--text:#2a1a2e;--muted:#76687a;--line:#e6d3e3}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Outfit",Arial,sans-serif;color:var(--text);background:#fffafd;line-height:1.5;padding-bottom:90px}
+button{font:inherit;cursor:pointer}
+.top{background:var(--plum);color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:20}
+.top b{font-family:"Pinyon Script",cursive;font-size:26px;font-weight:400}
+.top b span{color:var(--gold)}
+.top small{color:#eadbe8;display:block;font-size:12px}
+.btn{background:var(--rose);color:#fff;border:none;padding:11px 20px;border-radius:6px;font-weight:600}
+.btn:hover{background:var(--rose-d)}
+.btn:disabled{opacity:.6}
+.btn.ghost{background:transparent;border:1.5px solid var(--gold);color:var(--gold);padding:7px 14px;font-size:14px}
+.btn.light{background:#fff;color:var(--plum);border:1.5px solid var(--line)}
+.btn.sm{padding:7px 12px;font-size:14px}
+.btn.del{background:#fff;color:#b00020;border:1.5px solid #e8b4bd}
+.center{max-width:420px;margin:70px auto;padding:0 20px;text-align:center}
+.center h2{margin-bottom:10px}
+.center p{color:var(--muted);margin-bottom:20px}
+.tabs{display:flex;overflow-x:auto;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:60px;z-index:10}
+.tabs button{flex:0 0 auto;background:none;border:none;padding:14px 18px;color:var(--muted);font-weight:500;border-bottom:3px solid transparent}
+.tabs button.on{color:var(--rose);border-color:var(--rose)}
+.wrap{max-width:760px;margin:0 auto;padding:18px 16px}
+.pane{display:none}.pane.on{display:block}
+h3{font-size:19px;margin:22px 0 4px;color:var(--plum)}
+.hint{color:var(--muted);font-size:14px;margin-bottom:12px}
+label{display:block;font-size:14px;font-weight:500;margin:12px 0 4px}
+input[type=text],input[type=number],textarea{width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:6px;font:inherit;background:#fff;color:var(--text)}
+textarea{resize:vertical;min-height:44px}
+input:focus,textarea:focus{outline:2px solid var(--gold);border-color:var(--gold)}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.row input:first-child{flex:1}
+.row input.pr{width:110px;flex:none}
+.item{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:12px;display:flex;gap:12px;align-items:flex-start}
+.item .thumb{width:92px;height:92px;border-radius:6px;background:var(--orchid);flex:none;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:30px;color:var(--rose);font-family:Georgia,serif}
+.item .body{flex:1;min-width:0}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.colors{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.colors div{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.colors label{margin:0 0 4px}
+.colors input{width:100%;height:38px;border:none;padding:0;background:none}
+.chk{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:8px;padding:11px 12px;margin-bottom:8px;font-weight:400;margin-top:0}
+.chk input{width:20px;height:20px;accent-color:var(--rose)}
+.savebar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 16px;display:flex;gap:10px;justify-content:center;align-items:center;z-index:30}
+.savebar .btn{flex:1;max-width:420px}
+.toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:var(--plum);color:#fff;padding:11px 18px;border-radius:8px;z-index:50;display:none;max-width:90%;text-align:center}
+.toast.err{background:#b00020}
+.hidden{display:none!important}
+</style></head><body>
+
+<div id="loginView" class="center hidden">
+  <h2>Riya Hair Studio Admin</h2>
+  <p>Sign in with the admin Google account.</p>
+  <button class="btn" id="gLogin">Sign in with Google</button>
+  <p id="loginMsg" style="margin-top:16px;color:#b00020"></p>
+</div>
+
+<div id="deniedView" class="center hidden">
+  <h2>Access denied</h2>
+  <p>This account is not allowed to edit the website: <b id="deniedEmail"></b></p>
+  <button class="btn" id="deniedOut">Sign out</button>
+</div>
+
+<div id="loading" class="center"><p>Loading...</p></div>
+
+<div id="panel" class="hidden">
+  <div class="top"><div><b>Riya <span>Admin</span></b><small id="who"></small></div>
+    <div style="display:flex;gap:8px"><a href="index.html" target="_blank" class="btn ghost" style="text-decoration:none">View site</a><button class="btn ghost" id="logout">Logout</button></div></div>
+  <div class="tabs" id="tabs">
+    <button data-t="texts" class="on">Text</button><button data-t="prices">Prices</button><button data-t="gallery">Photos</button><button data-t="settings">Settings</button>
+  </div>
+  <div class="wrap">
+    <div class="pane on" id="p-texts">
+      <p class="hint">The grey text is what the site shows now. Type to change it. Leave a box empty to keep the original.</p>
+      <div id="textsBox"></div>
+    </div>
+
+    <div class="pane" id="p-prices">
+      <h3>Price list</h3>
+      <p class="hint">This list shows on the Services page and in the booking form.</p>
+      <div id="priceBox"></div>
+      <button class="btn light" id="addPrice">+ Add service</button>
+    </div>
+
+    <div class="pane" id="p-gallery">
+      <h3>Photos</h3>
+      <p class="hint">The first 6 show on the Home page. All of them show on the Services page. Photos are resized automatically.</p>
+      <div id="galBox"></div>
+      <button class="btn light" id="addPhoto">+ Add photo</button>
+      <input type="file" id="fileNew" accept="image/*" multiple class="hidden">
+      <input type="file" id="fileReplace" accept="image/*" class="hidden">
+    </div>
+
+    <div class="pane" id="p-settings">
+      <h3>WhatsApp</h3>
+      <label>WhatsApp number (with country code)</label><input type="text" id="s_wa" placeholder="918824299670" inputmode="numeric">
+      <label>Message customers send first</label><textarea id="s_waText"></textarea>
+
+      <h3>Logo and footer</h3>
+      <label>Logo, first word</label><input type="text" id="t_logo_first" placeholder="Riya">
+      <label>Logo, second word</label><input type="text" id="t_logo_second" placeholder="Hair Studio">
+      <label>Footer name</label><input type="text" id="t_footer_name" placeholder="Riya Hair Studio">
+
+      <h3>Colours</h3>
+      <div class="colors" id="colorBox"></div>
+      <button class="btn light sm" id="resetColors" style="margin-top:10px">Reset colours</button>
+
+      <h3>Fonts</h3>
+      <p class="hint">Type any Google Fonts name, for example Playfair Display or Poppins. Leave empty to keep the current font.</p>
+      <label>Heading font</label><input type="text" id="s_fh" placeholder="Bodoni Moda">
+      <label>Body font</label><input type="text" id="s_fb" placeholder="Outfit">
+
+      <h3>Show or hide sections</h3>
+      <div id="hideBox"></div>
+    </div>
+  </div>
+  <div class="savebar"><button class="btn" id="saveBtn">Save changes</button></div>
+  <div class="toast" id="toast"></div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script>
+if(!window.firebase){document.getElementById("loading").innerHTML="<h2>Firebase did not load</h2><p>Open this page from your live website address (https://...github.io/.../admin.html) in Chrome, not from a file preview.</p>";}
+</script>
+<script>
+var ADMIN_EMAIL = "jaatankit51690@gmail.com";
+var DEFAULT_PRICES = [
+  {name:"Hair Styling (Women)",price:"300"},
+  {name:"Layer / Step Styling",price:"500"},
+  {name:"Hair Colour",price:"1500"},
+  {name:"Hair Spa",price:"800"},
+  {name:"Party Hairstyle",price:"700"},
+  {name:"Bridal Hairstyle",price:"2500"}
+];
+var firebaseConfig = {
+  apiKey: "AIzaSyB1qazOiqAJ7OCEwdR4WwnDvK0Vhulcyzk",
+  authDomain: "riya-hair-studio-a00b0.firebaseapp.com",
+  projectId: "riya-hair-studio-a00b0",
+  storageBucket: "riya-hair-studio-a00b0.firebasestorage.app",
+  messagingSenderId: "1045765573819",
+  appId: "1:1045765573819:web:d1a5a5119849dfa3016d9e"
+};
+
+/* [key, page, selector, label] - same keys and selectors as script.js */
+var TEXTS = [
+  ["Home page", [
+    ["home_tag","index",".hero .tag","Small line above the title"],
+    ["home_title","index",".hero h1","Main title"],
+    ["home_sub","index",".hero .sub","Text under the title"],
+    ["home_btn1","index",".cta-row a.btn:not(.btn-ghost)","Button 1"],
+    ["home_btn2","index","#waHero","Button 2 (WhatsApp)"],
+    ["home_gal_h","index",".section:not(.alt) h2","Photos heading"],
+    ["home_gal_sub","index",".section:not(.alt) .section-sub","Photos sub-heading"],
+    ["home_why_h","index",".section.alt h2","Why us heading"],
+    ["home_why_sub","index",".section.alt .section-sub","Why us sub-heading"],
+    ["home_f1_h","index",".section.alt .feature:nth-child(1) h4","Point 1 title"],
+    ["home_f1_p","index",".section.alt .feature:nth-child(1) p","Point 1 text"],
+    ["home_f2_h","index",".section.alt .feature:nth-child(2) h4","Point 2 title"],
+    ["home_f2_p","index",".section.alt .feature:nth-child(2) p","Point 2 text"],
+    ["home_f3_h","index",".section.alt .feature:nth-child(3) h4","Point 3 title"],
+    ["home_f3_p","index",".section.alt .feature:nth-child(3) p","Point 3 text"],
+    ["home_band_h","index",".band h2","Bottom banner text"],
+    ["home_band_btn","index",".band .btn","Bottom banner button"]
+  ]],
+  ["Services page", [
+    ["services_head_h","services",".page-head h1","Page title"],
+    ["services_head_p","services",".page-head p","Page sub-title"],
+    ["services_price_h","services",".section.alt h2","Price list heading"],
+    ["services_price_sub","services",".section.alt .section-sub","Price list sub-heading"],
+    ["services_price_btn","services",".section.alt .btn","Price list button"],
+    ["services_gal_h","services",".section:not(.alt) h2","Photos heading"],
+    ["services_gal_sub","services",".section:not(.alt) .section-sub","Photos sub-heading"]
+  ]],
+  ["About page", [
+    ["about_head_h","about",".page-head h1","Page title"],
+    ["about_head_p","about",".page-head p","Page sub-title"],
+    ["about_p1","about",".prose p:nth-child(1)","Paragraph 1"],
+    ["about_p2","about",".prose p:nth-child(2)","Paragraph 2"],
+    ["about_p3","about",".prose p:nth-child(3)","Paragraph 3"],
+    ["about_f1_h","about",".features .feature:nth-child(1) h4","Point 1 title"],
+    ["about_f1_p","about",".features .feature:nth-child(1) p","Point 1 text"],
+    ["about_f2_h","about",".features .feature:nth-child(2) h4","Point 2 title"],
+    ["about_f2_p","about",".features .feature:nth-child(2) p","Point 2 text"],
+    ["about_f3_h","about",".features .feature:nth-child(3) h4","Point 3 title"],
+    ["about_f3_p","about",".features .feature:nth-child(3) p","Point 3 text"],
+    ["about_band_h","about",".band h2","Bottom banner text"],
+    ["about_band_btn","about",".band .btn","Bottom banner button"]
+  ]],
+  ["Book page", [
+    ["book_head_h","book",".page-head h1","Page title"],
+    ["book_head_p","book",".page-head p","Page sub-title"],
+    ["book_wa","book","#waBook","WhatsApp button"]
+  ]]
+];
+var HIDES = [
+  ["hide_home_gallery","Home: photos section"],
+  ["hide_home_why","Home: why clients return section"],
+  ["hide_home_band","Home: bottom banner"],
+  ["hide_services_gallery","Services: photos section"],
+  ["hide_about_features","About: points section"],
+  ["hide_about_band","About: bottom banner"],
+  ["hide_wa_float","WhatsApp floating button (all pages)"]
+];
+var COLORS = [
+  ["plum","Dark purple (menu, hero)","#2a1230"],
+  ["plum2","Light purple","#43204a"],
+  ["gold","Gold","#c8a15a"],
+  ["rose","Button colour","#b3265f"],
+  ["roseDark","Button hover","#8a1b47"],
+  ["orchid","Soft background","#f6edf4"]
+];
+
+function $(id){return document.getElementById(id);}
+function esc(t){var d=document.createElement("div");d.textContent=t==null?"":String(t);return d.innerHTML;}
+function toast(msg,err){var t=$("toast");t.textContent=msg;t.className="toast"+(err?" err":"");t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(function(){t.style.display="none";},3500);}
+function show(id){["loginView","deniedView","loading","panel"].forEach(function(x){$(x).classList.toggle("hidden",x!==id);});}
+
+firebase.initializeApp(firebaseConfig);
+var auth=firebase.auth(), db=firebase.firestore();
+var site={texts:{},settings:{},prices:[]}, defaults={}, prices=[], gal=[], removed=[], replaceIdx=-1, loaded=false;
+
+/* ---------- Login ---------- */
+$("gLogin").onclick=function(){
+  $("loginMsg").textContent="";
+  var p=new firebase.auth.GoogleAuthProvider();
+  auth.signInWithPopup(p).catch(function(e){
+    if(e.code==="auth/popup-blocked"||e.code==="auth/operation-not-supported-in-this-environment"){auth.signInWithRedirect(p);}
+    else if(e.code!=="auth/popup-closed-by-user"&&e.code!=="auth/cancelled-popup-request"){$("loginMsg").textContent="Login problem: "+(e.message||e.code);}
+  });
+};
+auth.getRedirectResult().catch(function(e){$("loginMsg").textContent="Login problem: "+(e.message||e.code);});
+$("logout").onclick=$("deniedOut").onclick=function(){auth.signOut();};
+
+auth.onAuthStateChanged(function(u){
+  if(!u){loaded=false;show("loginView");return;}
+  var ok=u.emailVerified && (u.email||"").toLowerCase()===ADMIN_EMAIL.toLowerCase();
+  if(!ok){$("deniedEmail").textContent=u.email||"";show("deniedView");return;}
+  $("who").textContent=u.email;
+  show("panel");
+  if(!loaded){loaded=true;loadAll();}
+});
+
+/* ---------- Tabs ---------- */
+$("tabs").addEventListener("click",function(e){
+  var t=e.target.getAttribute("data-t"); if(!t)return;
+  document.querySelectorAll("#tabs button").forEach(function(b){b.classList.toggle("on",b===e.target);});
+  document.querySelectorAll(".pane").forEach(function(p){p.classList.toggle("on",p.id==="p-"+t);});
+  window.scrollTo(0,0);
+});
+
+/* ---------- Load ---------- */
+function loadDefaults(){
+  var pages={};
+  var jobs=["index","services","about","book"].map(function(pg){
+    return fetch(pg+".html").then(function(r){return r.text();}).then(function(h){pages[pg]=new DOMParser().parseFromString(h,"text/html");}).catch(function(){});
+  });
+  return Promise.all(jobs).then(function(){
+    TEXTS.forEach(function(g){g[1].forEach(function(f){
+      var d=pages[f[1]]; if(!d)return;
+      var el=d.querySelector(f[2]); if(el)defaults[f[0]]=el.textContent.trim();
+    });});
+  });
+}
+function loadAll(){
+  Promise.all([
+    db.collection("site").doc("content").get(),
+    db.collection("gallery").orderBy("order").get(),
+    loadDefaults()
+  ]).then(function(r){
+    if(r[0].exists){var d=r[0].data();site={texts:d.texts||{},settings:d.settings||{},prices:d.prices||[]};}
+    prices=(site.prices.length?site.prices:DEFAULT_PRICES).map(function(x){return{name:x.name,price:x.price};});
+    gal=[];r[1].forEach(function(x){var d=x.data();gal.push({id:x.id,title:d.title||"",img:d.img||""});});
+    buildTexts();buildPrices();buildGallery();buildSettings();
+  }).catch(function(e){toast("Could not load: "+(e.message||e),true);});
+}
+
+/* ---------- Text ---------- */
+function buildTexts(){
+  var h="";
+  TEXTS.forEach(function(g){
+    h+="<h3>"+esc(g[0])+"</h3>";
+    g[1].forEach(function(f){
+      h+='<label>'+esc(f[3])+'</label><textarea rows="1" data-k="'+f[0]+'" placeholder="'+esc(defaults[f[0]]||"")+'">'+esc(site.texts[f[0]]||"")+'</textarea>';
+    });
+  });
+  $("textsBox").innerHTML=h;
+  document.querySelectorAll("#textsBox textarea").forEach(grow);
+}
+function grow(t){t.style.height="auto";t.style.height=Math.max(44,t.scrollHeight+2)+"px";t.addEventListener("input",function(){t.style.height="auto";t.style.height=t.scrollHeight+2+"px";});}
+
+/* ---------- Prices ---------- */
+function buildPrices(){
+  var b=$("priceBox");b.innerHTML="";
+  if(!prices.length){b.innerHTML='<p class="hint">No custom prices yet, so the site shows its default list. Tap "Add service" to make your own list.</p>';
+    $("addPrice").insertAdjacentHTML("afterend","");}
+  prices.forEach(function(p,i){
+    var r=document.createElement("div");r.className="row";
+    r.innerHTML='<input type="text" placeholder="Service name" value="'+esc(p.name)+'"><input type="text" class="pr" placeholder="Price" inputmode="numeric" value="'+esc(p.price)+'">'+
+      '<button class="btn light sm" title="Up">&uarr;</button><button class="btn del sm" title="Delete">&times;</button>';
+    var ins=r.querySelectorAll("input"),bs=r.querySelectorAll("button");
+    ins[0].oninput=function(){p.name=ins[0].value;};
+    ins[1].oninput=function(){p.price=ins[1].value;};
+    bs[0].onclick=function(){if(i>0){var t=prices[i-1];prices[i-1]=prices[i];prices[i]=t;buildPrices();}};
+    bs[1].onclick=function(){prices.splice(i,1);buildPrices();};
+    b.appendChild(r);
+  });
+}
+$("addPrice").onclick=function(){prices.push({name:"",price:""});buildPrices();};
+
+/* ---------- Gallery ---------- */
+function buildGallery(){
+  var b=$("galBox");b.innerHTML="";
+  if(!gal.length)b.innerHTML='<p class="hint">No photos yet. Tap "Add photo". Until then the site shows the default placeholders.</p>';
+  gal.forEach(function(g,i){
+    var d=document.createElement("div");d.className="item";
+    d.innerHTML=(g.img?'<img class="thumb" src="'+esc(g.img)+'" alt="">':'<div class="thumb">R</div>')+
+      '<div class="body"><label style="margin-top:0">Photo title</label><input type="text" value="'+esc(g.title)+'" placeholder="Title">'+
+      '<div class="acts"><button class="btn light sm">Change photo</button><button class="btn light sm">&uarr;</button><button class="btn light sm">&darr;</button><button class="btn del sm">Delete</button></div></div>';
+    var inp=d.querySelector("input"),bs=d.querySelectorAll("button");
+    inp.oninput=function(){g.title=inp.value;};
+    bs[0].onclick=function(){replaceIdx=i;$("fileReplace").click();};
+    bs[1].onclick=function(){if(i>0){var t=gal[i-1];gal[i-1]=gal[i];gal[i]=t;buildGallery();}};
+    bs[2].onclick=function(){if(i<gal.length-1){var t=gal[i+1];gal[i+1]=gal[i];gal[i]=t;buildGallery();}};
+    bs[3].onclick=function(){if(confirm("Delete this photo?")){if(g.id)removed.push(g.id);gal.splice(i,1);buildGallery();}};
+    b.appendChild(d);
+  });
+}
+function compress(file){
+  return new Promise(function(res,rej){
+    var r=new FileReader();
+    r.onload=function(){var im=new Image();
+      im.onload=function(){var s=Math.min(1,1000/Math.max(im.width,im.height));var c=document.createElement("canvas");
+        c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
+        var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+        res(c.toDataURL("image/jpeg",0.82));};
+      im.onerror=function(){rej(new Error("Not a valid image"));};im.src=r.result;};
+    r.onerror=rej;r.readAsDataURL(file);
+  });
+}
+$("addPhoto").onclick=function(){$("fileNew").click();};
+$("fileNew").onchange=function(){
+  var files=Array.prototype.slice.call(this.files);this.value="";
+  files.reduce(function(p,f){return p.then(function(){return compress(f).then(function(u){gal.push({id:null,title:"",img:u});});});},Promise.resolve())
+    .then(buildGallery).catch(function(e){toast(e.message,true);});
+};
+$("fileReplace").onchange=function(){
+  var f=this.files[0];this.value="";if(!f||replaceIdx<0)return;
+  compress(f).then(function(u){gal[replaceIdx].img=u;buildGallery();}).catch(function(e){toast(e.message,true);});
+};
+
+/* ---------- Settings ---------- */
+function buildSettings(){
+  var s=site.settings,t=site.texts,c=s.colors||{},f=s.fonts||{},h=s.hidden||{};
+  $("s_wa").value=s.whatsapp||"";$("s_waText").value=s.waText||"";
+  $("t_logo_first").value=t.logo_first||"";$("t_logo_second").value=t.logo_second||"";$("t_footer_name").value=t.footer_name||"";
+  $("s_fh").value=f.heading||"";$("s_fb").value=f.body||"";
+  $("colorBox").innerHTML=COLORS.map(function(k){
+    return '<div><label>'+esc(k[1])+'</label><input type="color" data-c="'+k[0]+'" value="'+(c[k[0]]||k[2])+'"></div>';}).join("");
+  $("hideBox").innerHTML=HIDES.map(function(k){
+    return '<label class="chk"><input type="checkbox" data-h="'+k[0]+'"'+(h[k[0]]?" checked":"")+'> Hide: '+esc(k[1])+'</label>';}).join("");
+}
+$("resetColors").onclick=function(){COLORS.forEach(function(k){document.querySelector('[data-c="'+k[0]+'"]').value=k[2];});toast("Colours reset. Tap Save changes.");};
+
+/* ---------- Save ---------- */
+$("saveBtn").onclick=function(){
+  var btn=$("saveBtn");btn.disabled=true;btn.textContent="Saving...";
+  var texts={};
+  document.querySelectorAll("#textsBox textarea").forEach(function(t){var v=t.value.trim();if(v)texts[t.getAttribute("data-k")]=v;});
+  ["logo_first","logo_second","footer_name"].forEach(function(k){var v=$("t_"+k).value.trim();if(v)texts[k]=v;});
+  var colors={};document.querySelectorAll("[data-c]").forEach(function(i){colors[i.getAttribute("data-c")]=i.value;});
+  var hidden={};document.querySelectorAll("[data-h]").forEach(function(i){hidden[i.getAttribute("data-h")]=i.checked;});
+  var settings={whatsapp:$("s_wa").value.replace(/\D/g,""),waText:$("s_waText").value.trim(),colors:colors,
+    fonts:{heading:$("s_fh").value.trim(),body:$("s_fb").value.trim()},hidden:hidden};
+  var pr=prices.filter(function(p){return p.name.trim();}).map(function(p){return{name:p.name.trim(),price:String(p.price).trim()};});
+
+  var batch=db.batch();
+  batch.set(db.collection("site").doc("content"),{texts:texts,settings:settings,prices:pr});
+  removed.forEach(function(id){batch.delete(db.collection("gallery").doc(id));});
+  var ids=gal.map(function(g){var ref=g.id?db.collection("gallery").doc(g.id):db.collection("gallery").doc();g.id=ref.id;return ref;});
+  gal.forEach(function(g,i){batch.set(ids[i],{title:g.title.trim(),img:g.img,order:i});});
+  batch.commit().then(function(){
+    removed=[];site={texts:texts,settings:settings,prices:pr};
+    try{localStorage.removeItem("riya_site");}catch(e){}
+    toast("Saved. Your website is updated.");
+  }).catch(function(e){
+    toast(e.code==="permission-denied"?"Not allowed. Check the Firestore rules.":"Could not save: "+(e.message||e),true);
+  }).finally(function(){btn.disabled=false;btn.textContent="Save changes";});
+};
+</script>
+</body></html>
