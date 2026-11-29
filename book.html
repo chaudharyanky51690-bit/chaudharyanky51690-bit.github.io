@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book Now | Riya Hair Studio</title>
+<meta name="description" content="Riya Hair Studio mein online appointment book karein.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="nav">
+  <a href="index.html" class="logo">Riya<span> Hair Studio</span></a>
+  <button class="menu-btn" id="menuBtn" aria-label="Menu">&#9776;</button>
+  <nav class="nav-links" id="navLinks">
+    <a href="index.html">Home</a>
+    <a href="services.html">Services &amp; Price</a>
+    <a href="gallery.html">Gallery</a>
+    <a href="book.html" class="active">Book Now</a>
+    <a href="about.html">About</a>
+    <button id="authBtn" class="btn btn-small">Login</button>
+  </nav>
+</header>
+
+<section class="page-head">
+  <h1>Appointment Book Karein</h1>
+  <p>Form bharein, hum aapko jaldi confirm karenge</p>
+</section>
+
+<section class="section">
+  <form id="bookingForm" class="form">
+    <input type="hidden" name="access_key" value="dc5ca2ca-c3a9-415f-b2b2-8607a4d0876a">
+    <input type="hidden" name="subject" value="Naya Booking - Riya Hair Studio">
+    <input type="hidden" name="from_name" value="Riya Hair Studio Website">
+    <input type="checkbox" name="botcheck" class="hidden-field" tabindex="-1" autocomplete="off">
+
+    <label>Aapka Naam
+      <input type="text" name="Naam" placeholder="Poora naam" required>
+    </label>
+
+    <label>Phone Number
+      <input type="tel" name="Phone" placeholder="10 digit number" pattern="[0-9]{10}" required>
+    </label>
+
+    <label>Email (optional)
+      <input type="email" name="Email" id="fEmail" placeholder="aapka@gmail.com">
+    </label>
+
+    <label>Address
+      <textarea name="Address" rows="2" placeholder="Poora address" required></textarea>
+    </label>
+
+    <label>Service
+      <select name="Service" id="serviceSelect" required></select>
+    </label>
+
+    <div class="two-col">
+      <label>Date
+        <input type="date" name="Date" id="fDate" required>
+      </label>
+      <label>Time
+        <input type="time" name="Time" required>
+      </label>
+    </div>
+
+    <label>Koi Message (optional)
+      <textarea name="Message" rows="2" placeholder="Koi khaas baat ho to likhein"></textarea>
+    </label>
+
+    <button type="submit" class="btn btn-full" id="submitBtn">Booking Bhejein</button>
+    <p id="formMsg" class="form-msg"></p>
+  </form>
+
+  <div class="or-line">ya</div>
+  <div class="contact-box">
+    <a href="#" target="_blank" rel="noopener" class="btn btn-wa btn-full wa-link">WhatsApp Par Contact Karein</a>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div>
+      <div class="logo">Riya<span> Hair Studio</span></div>
+      <p>Professional hair styling aur beauty services.</p>
+    </div>
+    <div>
+      <h4>Pages</h4>
+      <a href="index.html">Home</a>
+      <a href="services.html">Services &amp; Price</a>
+      <a href="gallery.html">Gallery</a>
+      <a href="book.html">Book Now</a>
+      <a href="about.html">About</a>
+    </div>
+    <div>
+      <h4>Contact</h4>
+      <a href="#" target="_blank" rel="noopener" class="wa-link">WhatsApp Karein</a>
+      <a href="#" target="_blank" rel="noopener" class="ig-link">Instagram</a>
+    </div>
+  </div>
+  <p class="copy">&copy; <span id="year"></span> Riya Hair Studio. Saare adhikaar surakshit.</p>
+</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
