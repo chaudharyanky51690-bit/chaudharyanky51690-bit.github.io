@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin Panel | Riya Hair Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="admin">
+
+<header class="nav">
+  <a href="index.html" class="logo"><span class="lm">Riya</span> <span>Admin</span></a>
+  <div class="nav-right">
+    <a href="index.html" class="btn btn-small btn-outline light">Site Dekhein</a>
+    <button id="authBtn" class="btn btn-small" style="display:none">Logout</button>
+  </div>
+</header>
+
+<main class="admin-wrap">
+
+  <!-- Login -->
+  <div id="loginBox" class="acard">
+    <h2>Admin Login</h2>
+    <p class="amuted">Apni Gmail aur password se login karein.</p>
+    <input type="email" id="aEmail" placeholder="Gmail">
+    <input type="password" id="aPass" placeholder="Password">
+    <button class="btn btn-full" id="aLogin">Login</button>
+    <a href="#" id="aForgot" class="forgot">Password bhool gaye?</a>
+    <p id="aLoginMsg" class="form-msg"></p>
+  </div>
+
+  <!-- Panel -->
+  <div id="panel" style="display:none">
+    <div class="acard">
+      <h2>Site ka Control Panel</h2>
+      <p class="amuted">Neeche har page ka alag box hai. Box dabakar kholein, badlav karein, aur uske neeche wala <b>Save</b> button dabayein. Badlav turant site par dikhta hai.</p>
+    </div>
+    <div id="sections"></div>
+    <p id="topMsg" class="form-msg"></p>
+  </div>
+
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script src="script.js"></script>
+<script>
+/* ================= Admin panel ================= */
+function say(el, text, kind) { el.textContent = text; el.className = "form-msg " + (kind || ""); }
+function mk(tag, cls, text) {
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text) e.textContent = text;
+  return e;
+}
+
+if (!fbReady) {
+  say($("aLoginMsg"), "Firebase abhi set nahi hua. Pehle Firebase ki details script.js mein daalein.", "error");
+  $("aLogin").disabled = true;
+} else {
+
+  var personal = [], artist = [];
+
+  /* ---- Login / Logout ---- */
+  $("aLogin").addEventListener("click", function () {
+    say($("aLoginMsg"), "Login ho raha hai...");
+    auth.signInWithEmailAndPassword($("aEmail").value.trim(), $("aPass").value)
+      .catch(function (e) { say($("aLoginMsg"), "Dikkat: " + e.message, "error"); });
+  });
+  $("authBtn").addEventListener("click", function () { auth.signOut(); });
+
+  $("aForgot").addEventListener("click", function (e) {
+    e.preventDefault();
+    var em = $("aEmail").value.trim();
+    if (!em) { say($("aLoginMsg"), "Pehle upar apni Gmail likhein, phir dobara dabayein.", "error"); return; }
+    auth.sendPasswordResetEmail(em)
+      .then(function () { say($("aLoginMsg"), "Password reset ka link aapki Gmail par bhej diya. Spam bhi check karein.", "success"); })
+      .catch(function (err) { say($("aLoginMsg"), "Dikkat: " + err.message, "error"); });
+  });
+
+  auth.onAuthStateChanged(function (user) {
+    $("loginBox").style.display = user ? "none" : "block";
+    $("panel").style.display = user ? "block" : "none";
+    $("authBtn").style.display = user ? "inline-block" : "none";
+    $("authBtn").textContent = "Logout";
+    if (user) { startPanel(); }
+  });
+
+  function startPanel() {
+    Promise.all([
+      db.collection("site").doc("content").get(),
+      db.collection("site").doc("prices").get()
+    ]).then(function (res) {
+      var c = res[0].exists ? res[0].data() : {};
+      TEXTS = c.texts || {};
+      LISTS = c.lists || {};
+      var p = res[1].exists ? res[1].data() : {};
+      personal = Array.isArray(p.personal) ? p.personal : clone(DEFAULT_PERSONAL);
+      artist = Array.isArray(p.artist) ? p.artist : clone(DEFAULT_ARTIST);
+      buildSections();
+    }).catch(function (e) {
+      say($("topMsg"), "Data nahi aaya: " + e.message, "error");
+    });
+  }
+
+  /* ---- Text field ---- */
+  function fieldBox(f) {
+    var wrap = mk("label", "afield");
+    wrap.appendChild(mk("span", "alabel", f.label));
+    var inp;
+    if (f.type === "textarea") { inp = mk("textarea"); inp.rows = 3; }
+    else { inp = mk("input"); inp.type = f.type === "color" ? "color" : "text"; }
+    inp.value = tx(f.key) || "";
+    wrap.appendChild(inp);
+    wrap._get = function () { return inp.value; };
+    return wrap;
+  }
+
+  /* ---- List editor (cards) ---- */
+  function listBox(l) {
+    var items = Array.isArray(LISTS[l.key]) ? clone(LISTS[l.key]) : clone(SITE_LISTS[l.key]);
+    var wrap = mk("div", "listbox");
+    wrap.appendChild(mk("h4", "", l.label));
+    var rows = mk("div");
+    wrap.appendChild(rows);
+    function draw() {
+      rows.innerHTML = "";
+      items.forEach(function (it, i) {
+        var r = mk("div", "lrow");
+        l.fields.forEach(function (f) {
+          var inp = mk("input");
+          inp.type = "text"; inp.placeholder = f.label; inp.value = it[f.key] || "";
+          inp.addEventListener("input", function () { it[f.key] = inp.value; });
+          r.appendChild(inp);
+        });
+        var x = mk("button", "xbtn", "X");
+        x.onclick = function () { items.splice(i, 1); draw(); };
+        r.appendChild(x);
+        rows.appendChild(r);
+      });
+    }
+    draw();
+    var add = mk("button", "btn btn-outline btn-small", "+ Naya Card");
+    add.onclick = function () {
+      var o = {}; l.fields.forEach(function (f) { o[f.key] = ""; });
+      items.push(o); draw();
+    };
+    wrap.appendChild(add);
+    wrap._get = function () { return items.filter(function (it) { return it.title && it.title.trim(); }); };
+    return wrap;
+  }
+
+  /* ---- Price tables ---- */
+  function priceBox() {
+    var wrap = mk("div", "listbox");
+    wrap.appendChild(mk("h4", "", "Personal Booking ki list"));
+    wrap.appendChild(rowHead(["Service", "Price", "Travel", "Waiting"], "four"));
+    var pBox = mk("div"); wrap.appendChild(pBox);
+    var pAdd = mk("button", "btn btn-outline btn-small", "+ Nayi Row");
+    wrap.appendChild(pAdd);
+
+    wrap.appendChild(mk("h4", "mt", "Makeup Artist Booking ki list"));
+    wrap.appendChild(rowHead(["Service", "Price"], "two"));
+    var mBox = mk("div"); wrap.appendChild(mBox);
+    var mAdd = mk("button", "btn btn-outline btn-small", "+ Nayi Row");
+    wrap.appendChild(mAdd);
+
+    function rowHead(names, cls) {
+      var h = mk("div", "arow-head " + cls);
+      names.forEach(function (n) { h.appendChild(mk("span", "", n)); });
+      h.appendChild(mk("span"));
+      return h;
+    }
+    function draw(arr, box, keys, cls) {
+      box.innerHTML = "";
+      arr.forEach(function (row, i) {
+        var r = mk("div", "arow " + cls);
+        keys.forEach(function (k) {
+          var inp = mk("input");
+          inp.type = k[2] || "text"; inp.placeholder = k[1]; inp.value = row[k[0]] == null ? "" : row[k[0]];
+          inp.addEventListener("input", function () { row[k[0]] = inp.value; });
+          r.appendChild(inp);
+        });
+        var x = mk("button", "xbtn", "X");
+        x.onclick = function () { arr.splice(i, 1); drawAll(); };
+        r.appendChild(x);
+        box.appendChild(r);
+      });
+    }
+    function drawAll() {
+      draw(personal, pBox, [["name", "Service"], ["price", "Price", "number"], ["travel", "0", "number"], ["waiting", "0", "number"]], "four");
+      draw(artist, mBox, [["name", "Service"], ["price", "Price", "number"]], "two");
+    }
+    drawAll();
+    pAdd.onclick = function () { personal.push({ name: "", price: "", travel: "0", waiting: "0" }); drawAll(); };
+    mAdd.onclick = function () { artist.push({ name: "", price: "" }); drawAll(); };
+
+    var save = mk("button", "btn btn-full", "Prices Save Karein");
+    var msg = mk("p", "form-msg");
+    save.onclick = function () {
+      var p = personal.filter(function (r) { return r.name && String(r.name).trim(); });
+      var m = artist.filter(function (r) { return r.name && String(r.name).trim(); });
+      say(msg, "Save ho raha hai...");
+      db.collection("site").doc("prices").set({ personal: p, artist: m })
+        .then(function () { say(msg, "Prices save ho gayin.", "success"); })
+        .catch(function (e) { say(msg, "Dikkat: " + e.message, "error"); });
+    };
+    wrap.appendChild(save); wrap.appendChild(msg);
+    return wrap;
+  }
+
+  /* ---- Gallery photos ---- */
+  function compress(file, cb) {
+    var r = new FileReader();
+    r.onload = function (e) {
+      var img = new Image();
+      img.onload = function () {
+        var max = 800, w = img.width, h = img.height;
+        if (w > h) { if (w > max) { h = h * max / w; w = max; } }
+        else { if (h > max) { w = w * max / h; h = max; } }
+        var c = document.createElement("canvas");
+        c.width = w; c.height = h;
+        c.getContext("2d").drawImage(img, 0, 0, w, h);
+        cb(c.toDataURL("image/jpeg", 0.72));
+      };
+      img.src = e.target.result;
+    };
+    r.readAsDataURL(file);
+  }
+
+  function galleryBox() {
+    var wrap = mk("div", "listbox");
+    wrap.appendChild(mk("h4", "", "Photos (add / title badlo / delete)"));
+    var file = mk("input"); file.type = "file"; file.accept = "image/*";
+    var title = mk("input"); title.type = "text"; title.placeholder = "Hairstyle ka title (jaise: Bridal Hairstyle)";
+    var add = mk("button", "btn btn-full", "Photo Add Karein");
+    var msg = mk("p", "form-msg");
+    var list = mk("div", "glist");
+    wrap.appendChild(file); wrap.appendChild(title); wrap.appendChild(add); wrap.appendChild(msg); wrap.appendChild(list);
+
+    function load() {
+      db.collection("gallery").orderBy("createdAt").get().then(function (snap) {
+        list.innerHTML = "";
+        if (snap.empty) { list.appendChild(mk("p", "amuted", "Abhi koi photo nahi hai. Jab tak photo nahi daalte, site par sample boxes dikhte hain.")); return; }
+        snap.forEach(function (doc) {
+          var d = doc.data();
+          var item = mk("div", "gitem");
+          var im = mk("img"); im.src = d.img;
+          var inp = mk("input"); inp.type = "text"; inp.value = d.title;
+          var save = mk("button", "btn btn-small", "Title Save");
+          save.onclick = function () {
+            doc.ref.update({ title: inp.value.trim() }).then(function () { save.textContent = "Ho gaya"; });
+          };
+          var del = mk("button", "btn btn-small btn-del", "Delete");
+          del.onclick = function () {
+            if (confirm("Ye photo hamesha ke liye delete karein?")) { doc.ref.delete().then(load); }
+          };
+          item.appendChild(im); item.appendChild(inp); item.appendChild(save); item.appendChild(del);
+          list.appendChild(item);
+        });
+      });
+    }
+    add.onclick = function () {
+      var f = file.files[0], t = title.value.trim();
+      if (!f || !t) { say(msg, "Photo aur title dono chahiye.", "error"); return; }
+      say(msg, "Photo upload ho rahi hai...");
+      compress(f, function (data) {
+        db.collection("gallery").add({ title: t, img: data, createdAt: Date.now() })
+          .then(function () { say(msg, "Photo add ho gayi.", "success"); file.value = ""; title.value = ""; load(); })
+          .catch(function (e) { say(msg, "Dikkat: " + e.message, "error"); });
+      });
+    };
+    load();
+    return wrap;
+  }
+
+  /* ---- Saare sections banana ---- */
+  function buildSections() {
+    var host = $("sections");
+    host.innerHTML = "";
+    SITE_SCHEMA.forEach(function (g, gi) {
+      var det = mk("details", "acc");
+      if (gi === 0) det.open = true;
+      det.appendChild(mk("summary", "", g.title));
+      var body = mk("div", "acc-body");
+
+      var fields = (g.fields || []).map(function (f) {
+        var b = fieldBox(f); b._key = f.key; body.appendChild(b); return b;
+      });
+      var lists = (g.lists || []).map(function (l) {
+        var b = listBox(l); b._key = l.key; body.appendChild(b); return b;
+      });
+      var save = mk("button", "btn btn-full", "Is Page ke Text Save Karein");
+      var msg = mk("p", "form-msg");
+      save.onclick = function () {
+        var texts = {}, ls = {};
+        fields.forEach(function (b) { texts[b._key] = b._get(); });
+        lists.forEach(function (b) { ls[b._key] = b._get(); });
+        say(msg, "Save ho raha hai...");
+        db.collection("site").doc("content").set({ texts: texts, lists: ls }, { merge: true })
+          .then(function () { say(msg, "Save ho gaya. Site par abhi dikhega.", "success"); })
+          .catch(function (e) { say(msg, "Dikkat: " + e.message, "error"); });
+      };
+      body.appendChild(save); body.appendChild(msg);
+
+      if (g.extra === "prices") { body.appendChild(priceBox()); }
+      if (g.extra === "gallery") { body.appendChild(galleryBox()); }
+
+      det.appendChild(body);
+      host.appendChild(det);
+    });
+  }
+}
+</script>
+</body>
+</html>
