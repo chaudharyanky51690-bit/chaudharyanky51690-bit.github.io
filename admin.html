@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin Panel | Riya Hair Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="admin">
+
+<header class="nav">
+  <a href="index.html" class="logo">Riya<span> Admin</span></a>
+  <div class="nav-right">
+    <a href="index.html" class="btn btn-small btn-outline light">Site Dekhein</a>
+    <button id="authBtn" class="btn btn-small" style="display:none">Logout</button>
+  </div>
+</header>
+
+<main class="admin-wrap">
+
+  <!-- Login -->
+  <div id="loginBox" class="acard">
+    <h2>Admin Login</h2>
+    <p class="amuted">Apni Gmail aur password se login karein.</p>
+    <input type="email" id="aEmail" placeholder="Gmail">
+    <input type="password" id="aPass" placeholder="Password">
+    <button class="btn btn-full" id="aLogin">Login</button>
+    <a href="#" id="aForgot" class="forgot">Password bhool gaye?</a>
+    <p id="aLoginMsg" class="form-msg"></p>
+  </div>
+
+  <!-- Panel -->
+  <div id="panel" style="display:none">
+
+    <div class="acard">
+      <h2>1. Gallery (Photos)</h2>
+      <p class="amuted">Nayi photo chunein, title likhein, phir Add dabayein.</p>
+      <input type="file" id="gFile" accept="image/*">
+      <input type="text" id="gTitle" placeholder="Hairstyle ka title (jaise: Bridal Hairstyle)">
+      <button class="btn btn-full" id="gAdd">Photo Add Karein</button>
+      <p id="gMsg" class="form-msg"></p>
+      <div id="gList" class="glist"></div>
+    </div>
+
+    <div class="acard">
+      <h2>2. Personal Booking Prices</h2>
+      <div class="arow-head four"><span>Service</span><span>Price</span><span>Travel</span><span>Waiting</span><span></span></div>
+      <div id="pRows"></div>
+      <button class="btn btn-outline btn-small" id="pAdd">+ Nayi Row</button>
+    </div>
+
+    <div class="acard">
+      <h2>3. Makeup Artist Booking Prices</h2>
+      <div class="arow-head two"><span>Service</span><span>Price</span><span></span></div>
+      <div id="mRows"></div>
+      <button class="btn btn-outline btn-small" id="mAdd">+ Nayi Row</button>
+    </div>
+
+    <div class="acard">
+      <button class="btn btn-full" id="saveAll">Saari Prices Save Karein</button>
+      <p id="saveMsg" class="form-msg"></p>
+    </div>
+  </div>
+
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script src="script.js"></script>
+<script>
+/* ===== Admin panel ===== */
+function say(el, text, kind) { el.textContent = text; el.className = "form-msg " + (kind || ""); }
+
+if (!fbReady) {
+  say($("aLoginMsg"), "Firebase abhi set nahi hua. Pehle Firebase ki details script.js mein daalein.", "error");
+  $("aLogin").disabled = true;
+} else {
+
+  /* ---- Login / Logout ---- */
+  $("aLogin").addEventListener("click", function () {
+    auth.signInWithEmailAndPassword($("aEmail").value.trim(), $("aPass").value)
+      .catch(function (e) { say($("aLoginMsg"), "Dikkat: " + e.message, "error"); });
+  });
+  $("authBtn").addEventListener("click", function () { auth.signOut(); });
+
+  $("aForgot").addEventListener("click", function (e) {
+    e.preventDefault();
+    var em = $("aEmail").value.trim();
+    if (!em) { say($("aLoginMsg"), "Pehle upar apni Gmail likhein, phir dobara dabayein.", "error"); return; }
+    auth.sendPasswordResetEmail(em)
+      .then(function () { say($("aLoginMsg"), "Password reset ka link aapki Gmail par bhej diya. Spam bhi check karein.", "success"); })
+      .catch(function (err) { say($("aLoginMsg"), "Dikkat: " + err.message, "error"); });
+  });
+
+  auth.onAuthStateChanged(function (user) {
+    $("loginBox").style.display = user ? "none" : "block";
+    $("panel").style.display = user ? "block" : "none";
+    $("authBtn").style.display = user ? "inline-block" : "none";
+    $("authBtn").textContent = "Logout";
+    if (user) { loadPrices(); loadGallery(); }
+  });
+
+  /* ---- Gallery ---- */
+  function compress(file, cb) {
+    var r = new FileReader();
+    r.onload = function (e) {
+      var img = new Image();
+      img.onload = function () {
+        var max = 800, w = img.width, h = img.height;
+        if (w > h) { if (w > max) { h = h * max / w; w = max; } }
+        else { if (h > max) { w = w * max / h; h = max; } }
+        var c = document.createElement("canvas");
+        c.width = w; c.height = h;
+        c.getContext("2d").drawImage(img, 0, 0, w, h);
+        cb(c.toDataURL("image/jpeg", 0.72));
+      };
+      img.src = e.target.result;
+    };
+    r.readAsDataURL(file);
+  }
+
+  $("gAdd").addEventListener("click", function () {
+    var file = $("gFile").files[0];
+    var title = $("gTitle").value.trim();
+    if (!file || !title) { say($("gMsg"), "Photo aur title dono chahiye.", "error"); return; }
+    say($("gMsg"), "Photo upload ho rahi hai...");
+    compress(file, function (data) {
+      db.collection("gallery").add({ title: title, img: data, createdAt: Date.now() })
+        .then(function () {
+          say($("gMsg"), "Photo add ho gayi.", "success");
+          $("gFile").value = ""; $("gTitle").value = "";
+          loadGallery();
+        })
+        .catch(function (e) { say($("gMsg"), "Dikkat: " + e.message, "error"); });
+    });
+  });
+
+  function loadGallery() {
+    db.collection("gallery").orderBy("createdAt").get().then(function (snap) {
+      var box = $("gList");
+      box.innerHTML = "";
+      if (snap.empty) { box.innerHTML = '<p class="amuted">Abhi koi photo nahi hai.</p>'; return; }
+      snap.forEach(function (doc) {
+        var d = doc.data();
+        var item = document.createElement("div");
+        item.className = "gitem";
+        var im = document.createElement("img");
+        im.src = d.img;
+        var inp = document.createElement("input");
+        inp.type = "text"; inp.value = d.title;
+        var save = document.createElement("button");
+        save.className = "btn btn-small"; save.textContent = "Title Save";
+        save.onclick = function () {
+          doc.ref.update({ title: inp.value.trim() }).then(function () { save.textContent = "Ho gaya"; });
+        };
+        var del = document.createElement("button");
+        del.className = "btn btn-small btn-del"; del.textContent = "Delete";
+        del.onclick = function () {
+          if (confirm("Ye photo hamesha ke liye delete karein?")) {
+            doc.ref.delete().then(loadGallery);
+          }
+        };
+        item.appendChild(im); item.appendChild(inp); item.appendChild(save); item.appendChild(del);
+        box.appendChild(item);
+      });
+    });
+  }
+
+  /* ---- Prices ---- */
+  var personal = [], artist = [];
+
+  function loadPrices() {
+    db.collection("site").doc("prices").get().then(function (doc) {
+      var d = doc.exists ? doc.data() : {};
+      personal = (d.personal && d.personal.length) ? d.personal : JSON.parse(JSON.stringify(DEFAULT_PERSONAL));
+      artist = (d.artist && d.artist.length) ? d.artist : JSON.parse(JSON.stringify(DEFAULT_ARTIST));
+      drawRows();
+    });
+  }
+
+  function field(arr, i, key, ph, type) {
+    var inp = document.createElement("input");
+    inp.type = type || "text";
+    inp.placeholder = ph;
+    inp.value = arr[i][key] == null ? "" : arr[i][key];
+    inp.addEventListener("input", function () { arr[i][key] = inp.value; });
+    return inp;
+  }
+
+  function drawTable(arr, boxId, keys, cls) {
+    var box = $(boxId);
+    box.innerHTML = "";
+    arr.forEach(function (row, i) {
+      var r = document.createElement("div");
+      r.className = "arow " + cls;
+      keys.forEach(function (k) {
+        r.appendChild(field(arr, i, k[0], k[1], k[2]));
+      });
+      var del = document.createElement("button");
+      del.className = "xbtn"; del.textContent = "X";
+      del.onclick = function () { arr.splice(i, 1); drawRows(); };
+      r.appendChild(del);
+      box.appendChild(r);
+    });
+  }
+
+  function drawRows() {
+    drawTable(personal, "pRows",
+      [["name", "Service"], ["price", "Price", "number"], ["travel", "0", "number"], ["waiting", "0", "number"]], "four");
+    drawTable(artist, "mRows",
+      [["name", "Service"], ["price", "Price", "number"]], "two");
+  }
+
+  $("pAdd").addEventListener("click", function () {
+    personal.push({ name: "", price: "", travel: "0", waiting: "0" }); drawRows();
+  });
+  $("mAdd").addEventListener("click", function () {
+    artist.push({ name: "", price: "" }); drawRows();
+  });
+
+  $("saveAll").addEventListener("click", function () {
+    var p = personal.filter(function (r) { return r.name && String(r.name).trim(); });
+    var m = artist.filter(function (r) { return r.name && String(r.name).trim(); });
+    say($("saveMsg"), "Save ho raha hai...");
+    db.collection("site").doc("prices").set({ personal: p, artist: m })
+      .then(function () { say($("saveMsg"), "Saari prices save ho gayin. Site par abhi dikhengi.", "success"); })
+      .catch(function (e) { say($("saveMsg"), "Dikkat: " + e.message, "error"); });
+  });
+}
+</script>
+</body>
+</html>
